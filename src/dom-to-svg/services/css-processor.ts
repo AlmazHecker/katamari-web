@@ -1,17 +1,18 @@
 import { urlRegex, fontSrcRegex, fontUrlFormatRegex } from "../utils/regex";
 import { arraify, isDataUrl } from "../utils/dom";
 import { cssTextCache } from "../utils/cache";
-import { ConversionOptions, CssTextCache, CssTextCacheItem } from "../types";
+import { CssTextCache, CssTextCacheItem } from "../types";
 import { fetchAndCacheResource, fetchWithOptions } from "../utils/resource.ts";
 import { getMimeTypeFromUrl } from "../utils/MIME-type.ts";
+import { OPTIONS } from "@/core/physics/options.ts";
 
 export class CssProcessor {
-  async processStyles(element: Element, options: ConversionOptions) {
+  async processStyles(element: Element) {
     const processedCss =
-      options.includeStyles !== false
-        ? options.inlineStyles
+      OPTIONS.includeStyles !== false
+        ? OPTIONS.inlineStyles
           ? null
-          : await this.getProcessedStyles(element, options)
+          : await this.getProcessedStyles(element)
         : null;
 
     if (processedCss) {
@@ -23,47 +24,39 @@ export class CssProcessor {
     }
   }
 
-  private async getProcessedStyles(
-    element: Element,
-    options: ConversionOptions,
-  ) {
-    const styleSheets = await this.collectStyleSheets(element, options);
+  private async getProcessedStyles(element: Element) {
+    const styleSheets = await this.collectStyleSheets(element);
     const styles = await Promise.all(
       styleSheets.map((sheet) =>
         CssProcessor.processUrlsInCss(
           sheet.cssText,
           sheet.parentStyleSheet?.href || null,
-          options,
         ),
       ),
     );
     return styles.join("\n");
   }
 
-  private async collectStyleSheets(
-    element: Element,
-    options: ConversionOptions,
-  ) {
+  private async collectStyleSheets(element: Element) {
     if (!element.ownerDocument) throw Error("No owner document");
     const sheets = arraify<CSSStyleSheet>(element.ownerDocument.styleSheets);
-    const rules = await this.processStyleSheets(sheets, options);
+    const rules = await this.processStyleSheets(sheets);
     return this.filterFontFaceRules(rules);
   }
 
   private static async processUrlsInCss(
     cssText: string,
     baseUrl: string | null,
-    options: ConversionOptions,
   ) {
     if (cssText.search(urlRegex) === -1) return cssText;
     const filteredCss = this.filterFontSources(
       cssText,
-      options.fontFormatPreference!,
+      OPTIONS.fontFormatPreference!,
     );
     return await this.extractUrlsFromCss(filteredCss).reduce(
       (promise, url) =>
         promise.then((currentCss) =>
-          this.replaceUrlInCss(currentCss, url, baseUrl, options),
+          this.replaceUrlInCss(currentCss, url, baseUrl),
         ),
       Promise.resolve(filteredCss),
     );
@@ -73,18 +66,13 @@ export class CssProcessor {
     cssText: string,
     originalUrl: string,
     baseUrl: string | null,
-    options: ConversionOptions,
   ) {
     try {
       const absoluteUrl = baseUrl
         ? new URL(originalUrl, baseUrl).toString()
         : originalUrl;
       const mimeType = getMimeTypeFromUrl(originalUrl);
-      const processedUrl = await fetchAndCacheResource(
-        absoluteUrl,
-        mimeType,
-        options,
-      );
+      const processedUrl = await fetchAndCacheResource(absoluteUrl, mimeType);
       return cssText.replace(
         new RegExp(
           `(url\\(['"]?)(${originalUrl.replace(/([.*+?^${}()|\[\]\/\\])/g, "\\$1")})(['"]?\\))`,
@@ -97,7 +85,7 @@ export class CssProcessor {
     }
   }
 
-  processStyleSheets = async (styleSheets: CSSStyleSheet[], options: any) => {
+  processStyleSheets = async (styleSheets: CSSStyleSheet[]) => {
     const rules: CSSStyleRule[] = [];
     const tasks: Promise<CssTextCacheItem>[] = [];
 
@@ -109,7 +97,7 @@ export class CssProcessor {
               if (rule.type === CSSRule.IMPORT_RULE) {
                 let insertIndex = index + 1;
                 const task = this.fetchCssText(rule.href)
-                  .then((css) => this.processImportedCss(css, options))
+                  .then((css) => this.processImportedCss(css))
                   .then((css) =>
                     this.parseCssRules(css).forEach((parsedRule) => {
                       try {
@@ -132,7 +120,7 @@ export class CssProcessor {
             styleSheets.find((s) => s.href == null) || document.styleSheets[0];
           if (sheet.href != null) {
             const task = this.fetchCssText(sheet.href)
-              .then((css) => this.processImportedCss(css, options))
+              .then((css) => this.processImportedCss(css))
               .then((css) =>
                 this.parseCssRules(css).forEach((rule) => {
                   defaultSheet.insertRule(rule, sheet.cssRules.length);
@@ -177,7 +165,7 @@ export class CssProcessor {
       );
   }
 
-  async processImportedCss(cssInfo: CssTextCache[number], options: any) {
+  async processImportedCss(cssInfo: CssTextCache[number]) {
     let css = cssInfo.cssText;
     const urlRegex = /url\(["']?([^"')]+)["']?\)/g;
     const matches = css.match(/url\([^)]+\)/g) || [];
@@ -190,7 +178,7 @@ export class CssProcessor {
 
       const { result: newUrl } = await fetchWithOptions(
         rawUrl,
-        options.fetchOptions,
+        OPTIONS.fetchOptions!,
         ({ result }) => ({ result }),
       );
 
@@ -262,14 +250,10 @@ export class CssProcessor {
     return urls.filter((url) => !isDataUrl(url));
   }
 
-  static async processStyleProperty(
-    property: string,
-    element: HTMLElement,
-    options: any,
-  ) {
+  static async processStyleProperty(property: string, element: HTMLElement) {
     const value = element.style?.getPropertyValue(property);
     if (!value) return false;
-    const result = await this.processUrlsInCss(value, null, options);
+    const result = await this.processUrlsInCss(value, null);
     element.style.setProperty(
       property,
       result,
@@ -277,6 +261,4 @@ export class CssProcessor {
     );
     return true;
   }
-
-  // ... (other private methods from original code)
 }

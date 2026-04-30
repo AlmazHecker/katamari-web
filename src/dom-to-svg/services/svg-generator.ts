@@ -2,28 +2,25 @@ import { arraify, isDataUrl, isInstanceOf } from "../utils/dom.ts";
 import { CssProcessor } from "../services/css-processor.ts";
 import { fetchAndCacheResource } from "../utils/resource.ts";
 import { getMimeTypeFromUrl } from "../utils/MIME-type.ts";
+import { OPTIONS } from "@/core/physics/options.ts";
 
 export class SvgGenerator {
-  processElement = async (element: Element, options: any) => {
+  processElement = async (element: Element) => {
     if (isInstanceOf(element, HTMLElement)) {
-      await this.processBackgroundAndMask(element, options);
-      await this.processElementReferences(element, options);
-      await this.processChildElements(element, options);
+      await this.processBackgroundAndMask(element);
+      await this.processElementReferences(element);
+      await this.processChildElements(element);
     }
   };
 
-  processBackgroundAndMask = async (element: HTMLElement, options: any) => {
-    (await CssProcessor.processStyleProperty("background", element, options)) ||
-      (await CssProcessor.processStyleProperty(
-        "background-image",
-        element,
-        options,
-      ));
-    (await CssProcessor.processStyleProperty("mask", element, options)) ||
-      (await CssProcessor.processStyleProperty("mask-image", element, options));
+  processBackgroundAndMask = async (element: HTMLElement) => {
+    (await CssProcessor.processStyleProperty("background", element)) ||
+      (await CssProcessor.processStyleProperty("background-image", element));
+    (await CssProcessor.processStyleProperty("mask", element)) ||
+      (await CssProcessor.processStyleProperty("mask-image", element));
   };
 
-  async processElementReferences(element: Element, options: any) {
+  async processElementReferences(element: Element) {
     const isImg = isInstanceOf(element, HTMLImageElement);
     const isSvgImg = isInstanceOf(element, SVGImageElement);
     if (
@@ -34,7 +31,6 @@ export class SvgGenerator {
       const processedUrl = await fetchAndCacheResource(
         src,
         getMimeTypeFromUrl(src),
-        options,
       );
 
       await new Promise((resolve, reject) => {
@@ -60,16 +56,17 @@ export class SvgGenerator {
     }
   }
 
-  async processChildElements(element: Element, options: any) {
+  async processChildElements(element: Element) {
     const children = arraify<Element>(element.childNodes).map((child) =>
-      this.processElement(child, options),
+      this.processElement(child),
     );
     await Promise.all(children);
   }
 
   // additional step to add some custom styling
-  applyStylesToClone(element: HTMLElement, styles: Record<string, string>) {
+  applyStylesToClone(element: HTMLElement) {
     const style = element.style;
+    const styles = OPTIONS;
     styles.backgroundColor && (style.backgroundColor = styles.backgroundColor);
     styles.width && (style.width = `${styles.width}px`);
     styles.height && (style.height = `${styles.height}px`);

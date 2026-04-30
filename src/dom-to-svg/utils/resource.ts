@@ -1,3 +1,4 @@
+import { OPTIONS } from "@/core/physics/options.ts";
 import { resourceCache } from "../utils/cache.ts";
 
 interface FetchTransformParams {
@@ -40,15 +41,11 @@ export const fetchWithOptions = async <T = any>(
   });
 };
 
-export const fetchAndCacheResource = async (
-  url: string,
-  mimeType: string,
-  options: any,
-) => {
-  const cacheKey = getResourceCacheKey(url, mimeType, options.cacheBustingKey);
+export const fetchAndCacheResource = async (url: string, mimeType: string) => {
+  const cacheKey = getResourceCacheKey(url, mimeType, OPTIONS.cacheBustingKey);
   if (resourceCache.get(cacheKey) != null) return resourceCache.get(cacheKey);
 
-  if (options.cacheBust) {
+  if (OPTIONS.cacheBust) {
     url += (/\?/.test(url) ? "&" : "?") + Date.now();
   }
 
@@ -56,15 +53,15 @@ export const fetchAndCacheResource = async (
   try {
     const data = await fetchWithOptions(
       url,
-      options.fetchOptions,
+      OPTIONS.fetchOptions!,
       ({ response, result }) => {
         if (!mimeType) mimeType = response.headers.get("Content-Type") || "";
-        return result.split(",")[1];
+        return result?.split(",")[1];
       },
     );
     result = `data:${mimeType};base64,${data}`;
   } catch {
-    result = options.fallbackUrl || "";
+    result = OPTIONS.fallbackUrl || "";
   }
 
   resourceCache.set(cacheKey, result);

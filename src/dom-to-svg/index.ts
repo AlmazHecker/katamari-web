@@ -1,4 +1,3 @@
-import { ConversionOptions } from "./types";
 import { getElementDimensions } from "./utils/dom";
 import { ElementCloner } from "./services/element-cloner";
 import { CssProcessor } from "./services/css-processor";
@@ -9,23 +8,22 @@ const elementCloner = new ElementCloner();
 const svgGenerator = new SvgGenerator();
 export async function convertElementToSvgDataUrl(
   element: HTMLElement,
-  options: ConversionOptions,
 ): Promise<string> {
   const isDev = import.meta.env.DEV;
 
   const start = isDev ? performance.now() : 0;
 
-  const { width, height } = getElementDimensions(element, options);
+  const { width, height } = getElementDimensions(element);
 
   const t1 = isDev ? performance.now() : 0;
-  const clonedElement = await elementCloner.clone(element, options, true);
+  const clonedElement = await elementCloner.clone(element, true);
   const t2 = isDev ? performance.now() : 0;
 
-  await cssProcessor.processStyles(clonedElement!, options);
+  await cssProcessor.processStyles(clonedElement!);
   const t3 = isDev ? performance.now() : 0;
 
-  await svgGenerator.processElement(clonedElement!, options);
-  svgGenerator.applyStylesToClone(clonedElement!, options);
+  await svgGenerator.processElement(clonedElement!);
+  svgGenerator.applyStylesToClone(clonedElement!);
   const t4 = isDev ? performance.now() : 0;
 
   const result = await svgGenerator.createSvgWithForeignObject(

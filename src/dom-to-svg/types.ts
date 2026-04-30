@@ -23,5 +23,5 @@ export interface CssTextCache {
 export type CssTextCacheItem = CssTextCache[string];
 
 export interface ElementHandler {
-  clone(element: Element, options: ConversionOptions): Promise<Element>;
+  clone(element: Element): Promise<Element>;
 }

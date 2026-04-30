@@ -19,7 +19,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     /* Import alias */
-    "baseUrl": ".",
     "paths": {
       "@public/*": ["./public/*"],
       "@/*": ["./src/*"]

@@ -1,17 +1,14 @@
-import { ConversionOptions } from "../types.ts";
+import { OPTIONS } from "@/core/physics/options.ts";
 
-export function getElementDimensions(
-  element: HTMLElement,
-  options: ConversionOptions
-) {
-  let width = options.width;
+export function getElementDimensions(element: HTMLElement) {
+  let width = OPTIONS.width;
   if (!width) {
     const leftBorder = getStylePixelValue(element, "border-left-width");
     const rightBorder = getStylePixelValue(element, "border-right-width");
     width = element.clientWidth + leftBorder + rightBorder;
   }
 
-  let height = options.height;
+  let height = OPTIONS.height;
   if (!height) {
     const topBorder = getStylePixelValue(element, "border-top-width");
     const bottomBorder = getStylePixelValue(element, "border-bottom-width");
@@ -24,7 +21,7 @@ export function getElementDimensions(
 export function getStylePixelValue(element: HTMLElement, property: string) {
   // iframe & top level window handling
   const style = (element.ownerDocument.defaultView || window).getComputedStyle(
-    element
+    element,
   );
   const value = style.getPropertyValue(property);
   return value ? parseFloat(value.replace("px", "")) : 0;
@@ -43,7 +40,7 @@ export function isDataUrl(url: string): boolean {
 
 export const isInstanceOf = <T>(
   element: unknown,
-  constructor: new (...args: any[]) => T
+  constructor: new (...args: any[]) => T,
 ): element is T => {
   if (element instanceof constructor) return true;
   let proto = Object.getPrototypeOf(element);

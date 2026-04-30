@@ -1,4 +1,4 @@
-import { ConversionOptions, ElementHandler } from "../types";
+import { ElementHandler } from "../types";
 import { BaseHandler } from "../strategies/element-handlers/base-handler";
 import { isInstanceOf, arraify } from "../utils/dom";
 import {
@@ -6,6 +6,7 @@ import {
   isHTMLTextAreaElement,
   isHTMLSelectElement,
 } from "../utils/type-guards";
+import { OPTIONS } from "@/core/physics/options";
 
 export class ElementCloner {
   private readonly handlers: Record<string, ElementHandler>;
@@ -19,18 +20,13 @@ export class ElementCloner {
     };
   }
 
-  async clone(
-    element: Element,
-    options: ConversionOptions,
-    deep = true,
-  ): Promise<HTMLElement | undefined> {
-    if (!(deep || !options.filter || options.filter(element))) return undefined;
+  async clone(element: Element, deep = true): Promise<HTMLElement | undefined> {
+    if (!(deep || !OPTIONS.filter || OPTIONS.filter(element))) return undefined;
 
-    const clonedElement = await this.createElementClone(element, options);
+    const clonedElement = await this.createElementClone(element);
     const processedClone = await this.processCloneChildren(
       element,
       clonedElement,
-      options,
     );
 
     if (isInstanceOf(processedClone, HTMLElement)) {
@@ -51,22 +47,18 @@ export class ElementCloner {
       }
     }
 
-    return this.processSvgUseElements(processedClone, options);
+    return this.processSvgUseElements(processedClone);
   }
 
-  private async createElementClone(
-    element: Element,
-    options: ConversionOptions,
-  ): Promise<Element> {
+  private async createElementClone(element: Element): Promise<Element> {
     const tagName = element.tagName?.toLowerCase?.();
     const handler = this.handlers[tagName] || this.baseHandler;
-    return handler.clone(element, options);
+    return handler.clone(element);
   }
 
   private async processCloneChildren(
     original: Element,
     clone: Element,
-    options: ConversionOptions,
   ): Promise<Element> {
     let children: Element[] = [];
 
@@ -89,7 +81,7 @@ export class ElementCloner {
 
     await children.reduce(async (promise, child) => {
       await promise;
-      const clonedChild = await this.clone(child, options, false);
+      const clonedChild = await this.clone(child, false);
       if (clonedChild) clone.appendChild(clonedChild);
     }, Promise.resolve());
 
@@ -179,7 +171,7 @@ export class ElementCloner {
     }
   }
 
-  async processSvgUseElements(element: Element, options: any) {
+  async processSvgUseElements(element: Element) {
     const uses = element.querySelectorAll
       ? element.querySelectorAll("use")
       : [];
@@ -194,12 +186,10 @@ export class ElementCloner {
       const globalDef = document.querySelector(href);
 
       if (!localDef && globalDef && !defsCache[href]) {
-        defsCache[href] = (await this.clone(globalDef, options, true))!;
+        defsCache[href] = (await this.clone(globalDef, true))!;
       }
     }
   }
-
-  // ... (other methods remain the same)
 }
 
 const generateUniqueClassName = (() => {

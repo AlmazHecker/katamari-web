@@ -7,7 +7,7 @@ import {
   isInstanceOf,
 } from "../../dom-to-svg/utils/dom.ts";
 import { createImageFromDataUrl } from "../../dom-to-svg/utils/resource.ts";
-import { ConversionOptions } from "../../dom-to-svg/types.ts";
+import { OPTIONS } from "./options.ts";
 
 const fallbackTextures = [
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAA1JREFUGFdjeOVs+h8ABd8CYi1S+dsAAAAASUVORK5CYII=",
@@ -73,11 +73,7 @@ export class CollisionDetector {
     let renderFailed = false;
 
     try {
-      textureUrl = await this.convertElementToDataUrl(element, {
-        pixelRatio: window.devicePixelRatio,
-        backgroundColor: getComputedStyle(document.body).backgroundColor,
-        // backgroundColor: "rgb(30,30,30)", // need to change this to use inverted color
-      });
+      textureUrl = await this.convertElementToDataUrl(element);
     } catch {
       renderFailed = true;
     }
@@ -141,14 +137,13 @@ export class CollisionDetector {
 
   private async renderElementToCanvas(
     element: HTMLElement,
-    options: ConversionOptions,
   ): Promise<HTMLCanvasElement> {
-    const { width, height } = getElementDimensions(element, options);
-    const dataUrl = await convertElementToSvgDataUrl(element, options);
+    const { width, height } = getElementDimensions(element);
+    const dataUrl = await convertElementToSvgDataUrl(element);
     const image = await createImageFromDataUrl(dataUrl);
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d")!;
-    const pixelRatio = options.pixelRatio || window.devicePixelRatio || 1;
+    const pixelRatio = OPTIONS.pixelRatio || window.devicePixelRatio || 1;
     const renderWidth = width;
     const renderHeight = height;
     canvas.width = renderWidth * pixelRatio;
@@ -168,8 +163,8 @@ export class CollisionDetector {
     canvas.style.width = `${renderWidth}`;
     canvas.style.height = `${renderHeight}`;
 
-    if (options.backgroundColor) {
-      context.fillStyle = options.backgroundColor;
+    if (OPTIONS.backgroundColor) {
+      context.fillStyle = OPTIONS.backgroundColor;
       context.fillRect(0, 0, canvas.width, canvas.height);
     }
 
@@ -177,11 +172,8 @@ export class CollisionDetector {
     return canvas;
   }
 
-  private async convertElementToDataUrl(
-    element: HTMLElement,
-    options: ConversionOptions,
-  ) {
-    return (await this.renderElementToCanvas(element, options)).toDataURL();
+  private async convertElementToDataUrl(element: HTMLElement) {
+    return (await this.renderElementToCanvas(element)).toDataURL();
   }
 
   private projectToGroundPlane(screenCoords: THREE.Vector2): THREE.Vector3 {
