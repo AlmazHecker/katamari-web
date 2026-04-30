@@ -5,7 +5,7 @@ export interface ConversionOptions {
    * because it uses getComputedStyle to obtain styles of the element
    */
   includeStyles?: boolean;
-  fontFormatPreference?: string;
+  // fontFormatPreference?: string;
   cacheBust?: boolean;
   fetchOptions?: RequestInit;
   fallbackUrl?: string;
