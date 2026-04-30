@@ -20,11 +20,7 @@ export async function convertElementToSvgDataUrl(
   const clonedElement = await elementCloner.clone(element, true);
   const t2 = isDev ? performance.now() : 0;
 
-  try {
-    await cssProcessor.processStyles(clonedElement!);
-  } catch (err) {
-    console.log(err);
-  }
+  await cssProcessor.processStyles(clonedElement!);
   const t3 = isDev ? performance.now() : 0;
 
   await svgGenerator.processElement(clonedElement!);

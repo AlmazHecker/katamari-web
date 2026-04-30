@@ -1,11 +1,8 @@
-import { ElementHandler, ConversionOptions } from "../../types";
+import { ElementHandler } from "../../types";
 import { createImageFromDataUrl } from "../../utils/resource.ts";
 
 export class CanvasHandler implements ElementHandler {
-  async clone(
-    element: HTMLCanvasElement,
-    _options: ConversionOptions,
-  ): Promise<Element> {
+  async clone(element: HTMLCanvasElement): Promise<Element> {
     try {
       const dataUrl = element.toDataURL();
       return dataUrl === "data:,"
