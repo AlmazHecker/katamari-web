@@ -1,6 +1,10 @@
 export interface ConversionOptions {
+  /**
+   * Include DOM elements styles
+   * Can greatly affect performance if enabled,
+   * because it uses getComputedStyle to obtain styles of the element
+   */
   includeStyles?: boolean;
-  inlineStyles?: boolean;
   fontFormatPreference?: string;
   cacheBust?: boolean;
   fetchOptions?: RequestInit;

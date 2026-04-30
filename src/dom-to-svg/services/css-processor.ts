@@ -1,19 +1,18 @@
 import { urlRegex, fontSrcRegex, fontUrlFormatRegex } from "../utils/regex";
-import { arraify, isDataUrl } from "../utils/dom";
+import { isDataUrl } from "../utils/dom";
 import { cssTextCache } from "../utils/cache";
-import { CssTextCache, CssTextCacheItem } from "../types";
-import { fetchAndCacheResource, fetchWithOptions } from "../utils/resource.ts";
+import { CssTextCacheItem } from "../types";
+import { fetchAndCacheResource } from "../utils/resource.ts";
 import { getMimeTypeFromUrl } from "../utils/MIME-type.ts";
 import { OPTIONS } from "@/core/physics/options.ts";
 
 export class CssProcessor {
   async processStyles(element: Element) {
-    const processedCss =
-      OPTIONS.includeStyles !== false
-        ? OPTIONS.inlineStyles
-          ? null
-          : await this.getProcessedStyles(element)
-        : null;
+    let processedCss: string | null = null;
+
+    if (OPTIONS.includeStyles) {
+      processedCss = await this.getProcessedStyles(element);
+    }
 
     if (processedCss) {
       const styleElement = document.createElement("style");
@@ -26,6 +25,7 @@ export class CssProcessor {
 
   private async getProcessedStyles(element: Element) {
     const styleSheets = await this.collectStyleSheets(element);
+
     const styles = await Promise.all(
       styleSheets.map((sheet) =>
         CssProcessor.processUrlsInCss(
@@ -39,9 +39,15 @@ export class CssProcessor {
 
   private async collectStyleSheets(element: Element) {
     if (!element.ownerDocument) throw Error("No owner document");
-    const sheets = arraify<CSSStyleSheet>(element.ownerDocument.styleSheets);
-    const rules = await this.processStyleSheets(sheets);
-    return this.filterFontFaceRules(rules);
+
+    const cssRules: CSSRule[] = [];
+
+    const styleSheets = element.ownerDocument.styleSheets;
+    for (let i = 0, length = styleSheets.length; i < length; i++) {
+      const rules = await this.processStyleSheet(styleSheets[i]);
+      cssRules.push(...rules);
+    }
+    return cssRules;
   }
 
   private static async processUrlsInCss(
@@ -85,144 +91,129 @@ export class CssProcessor {
     }
   }
 
-  processStyleSheets = async (styleSheets: CSSStyleSheet[]) => {
-    const rules: CSSStyleRule[] = [];
-    const tasks: Promise<CssTextCacheItem>[] = [];
+  private async processStyleSheet(sheet: CSSStyleSheet) {
+    // In future we probably can use <template> with style to isolate it.
+    let MOUNT_POINT: CSSStyleSheet = null!;
+    for (let i = 0; i < document.styleSheets.length; i++) {
+      MOUNT_POINT = document.styleSheets.item(i)!;
+      if (MOUNT_POINT.href == null) break;
+    }
 
-    styleSheets.forEach((sheet) => {
-      if ("cssRules" in sheet) {
-        try {
-          arraify<CSSImportRule>(sheet.cssRules || []).forEach(
-            (rule, index) => {
-              if (rule.type === CSSRule.IMPORT_RULE) {
-                let insertIndex = index + 1;
-                const task = this.fetchCssText(rule.href)
-                  .then((css) => this.processImportedCss(css))
-                  .then((css) =>
-                    this.parseCssRules(css).forEach((parsedRule) => {
-                      try {
-                        sheet.insertRule(
-                          parsedRule,
-                          parsedRule.startsWith("@import")
-                            ? (insertIndex += 1)
-                            : sheet.cssRules.length,
-                        );
-                      } catch {}
-                    }),
-                  )
-                  .catch(() => {});
-                tasks.push(task as Promise<CssTextCacheItem>);
-              }
-            },
-          );
-        } catch {
-          const defaultSheet =
-            styleSheets.find((s) => s.href == null) || document.styleSheets[0];
-          if (sheet.href != null) {
-            const task = this.fetchCssText(sheet.href)
-              .then((css) => this.processImportedCss(css))
-              .then((css) =>
-                this.parseCssRules(css).forEach((rule) => {
-                  defaultSheet.insertRule(rule, sheet.cssRules.length);
-                }),
-              )
-              .catch(() => {});
-            tasks.push(task);
-          }
+    if (!MOUNT_POINT) throw Error("No mount point");
+    try {
+      // <link rel='stylesheet' crossorigin > case.
+      if (sheet.href && !cssTextCache.has(sheet.href)) {
+        await this.initializeCSSStyleSheet(MOUNT_POINT, sheet.href);
+        return MOUNT_POINT.cssRules;
+      }
+
+      // <style> tag @import statement case
+      const tasks: Promise<unknown>[] = [];
+      for (let i = 0; i < sheet.cssRules.length; i++) {
+        // Accessing cssRules here might throw error because of CORS in the
+        // catch statement we are downloading that css file manually
+        const rule = sheet.cssRules[i];
+
+        if (rule instanceof CSSImportRule && !cssTextCache.has(rule.href)) {
+          tasks.push(this.initializeCSSStyleSheet(MOUNT_POINT, rule.href));
         }
       }
-    });
 
-    await Promise.all(tasks);
-
-    styleSheets.forEach((sheet) => {
-      if ("cssRules" in sheet) {
-        try {
-          arraify<CSSStyleRule>(sheet.cssRules || []).forEach((rule) =>
-            rules.push(rule),
-          );
-        } catch {}
+      await Promise.all(tasks);
+      return sheet.cssRules;
+    } catch {
+      // <link rel='stylesheet'> case.
+      if (sheet.href && !cssTextCache.has(sheet.href)) {
+        await this.initializeCSSStyleSheet(MOUNT_POINT, sheet.href);
       }
-    });
+      return MOUNT_POINT.cssRules;
+    }
+  }
 
-    return rules;
-  };
+  private async initializeCSSStyleSheet(
+    mountPoint: CSSStyleSheet,
+    newStyleSheetHref: string,
+  ) {
+    const newStyleSheet = await this.getStyleSheetFromUrl(newStyleSheetHref);
+    if (!newStyleSheet) return null; // maybe some exception for easier debugging
+    for (let i = 0; i < newStyleSheet.cssRules.length; i++) {
+      try {
+        const rule = newStyleSheet.cssRules[i];
+        // If it's import rule, first check if it's already inserted
+        if (rule instanceof CSSImportRule && !cssTextCache.has(rule.href)) {
+          // This should be recursive. But for now, just skip.
+          console.log("SKIPPING IMPORT RULE", rule);
+          continue;
+        }
 
-  async fetchCssText(url: string): Promise<CssTextCacheItem> {
+        mountPoint.insertRule(rule.cssText, mountPoint.cssRules.length);
+      } catch (e) {
+        console.log(e);
+      }
+    }
+  }
+
+  // If CSS is restricted e.g. CORS, try to fetch it and parse manually.
+  async fetchStyleSheet(url: string): Promise<CssTextCacheItem> {
     if (cssTextCache.get(url) != null) return cssTextCache.get(url)!;
     const response = await fetch(url);
     const text = await response.text();
     const result = { url, cssText: text };
     cssTextCache.set(url, result);
+
     return result;
   }
 
-  filterFontFaceRules(rules: CSSStyleRule[]) {
-    return rules
-      .filter((rule) => rule.type === CSSRule.FONT_FACE_RULE)
-      .filter(
-        (rule) => rule.style.getPropertyValue("src").search(urlRegex) !== -1,
-      );
+  // async processImportedCss(cssInfo: CssTextCache[number]) {
+  //   let css = cssInfo.cssText;
+  //   const urlRegex = /url\(["']?([^"')]+)["']?\)/g;
+  //   const matches = css.match(/url\([^)]+\)/g) || [];
+
+  //   const promises = matches.map(async (match) => {
+  //     let rawUrl = match.replace(urlRegex, "$1");
+  //     if (!rawUrl.startsWith("https://")) {
+  //       rawUrl = new URL(rawUrl, cssInfo.url).href;
+  //     }
+
+  //     const { result: newUrl } = await fetchWithOptions(
+  //       rawUrl,
+  //       OPTIONS.fetchOptions!,
+  //       ({ result }) => ({ result }),
+  //     );
+
+  //     css = css.replace(match, `url(${newUrl})`);
+  //     return [match, newUrl];
+  //   });
+
+  //   await Promise.all(promises);
+  //   return css;
+  // }
+
+  async getStyleSheetFromUrl(url: string) {
+    // 1. Get the text (already cached in your fetchStyleSheet)
+    const { cssText } = await this.fetchStyleSheet(url);
+
+    // 2. Create an isolated parser context
+    const doc = document.implementation.createHTMLDocument("");
+    const style = doc.createElement("style");
+    style.textContent = cssText;
+
+    // 3. Attach to the virtual doc to activate the CSSOM
+    doc.body.appendChild(style);
+
+    return style.sheet;
   }
+  // parseCssRules(cssText: string) {
+  //   const doc = document.implementation.createHTMLDocument("");
+  //   const styleElement = doc.createElement("style");
 
-  async processImportedCss(cssInfo: CssTextCache[number]) {
-    let css = cssInfo.cssText;
-    const urlRegex = /url\(["']?([^"')]+)["']?\)/g;
-    const matches = css.match(/url\([^)]+\)/g) || [];
+  //   styleElement.textContent = cssText;
+  //   doc.body.appendChild(styleElement);
 
-    const promises = matches.map(async (match) => {
-      let rawUrl = match.replace(urlRegex, "$1");
-      if (!rawUrl.startsWith("https://")) {
-        rawUrl = new URL(rawUrl, cssInfo.url).href;
-      }
+  //   doc.body.removeChild(styleElement);
 
-      const { result: newUrl } = await fetchWithOptions(
-        rawUrl,
-        OPTIONS.fetchOptions!,
-        ({ result }) => ({ result }),
-      );
-
-      css = css.replace(match, `url(${newUrl})`);
-      return [match, newUrl];
-    });
-
-    await Promise.all(promises);
-    return css;
-  }
-
-  parseCssRules(cssText: string) {
-    if (cssText == null) return [];
-    const rules = [];
-    cssText = cssText.replace(/(\/\*[\s\S]*?\*\/)/gi, "");
-
-    // Parse keyframes
-    const keyframesRegex = /((@.*?keyframes [\s\S]*?){([\s\S]*?}\s*?)})/gi;
-    while (true) {
-      const match = keyframesRegex.exec(cssText);
-      if (match === null) break;
-      rules.push(match[0]);
-    }
-    cssText = cssText.replace(keyframesRegex, "");
-
-    // Parse imports and other rules
-    const importsRegex = /@import[\s\S]*?url\([^)]*\)[\s\S]*?;/gi;
-    const generalRuleRegex =
-      /((\s*?(?:\/\*[\s\S]*?\*\/)?\s*?@media[\s\S]*?){([\s\S]*?)}\s*?})|(([\s\S]*?){([\s\S]*?)})/gi;
-
-    while (true) {
-      let match = importsRegex.exec(cssText);
-      if (match === null) {
-        match = generalRuleRegex.exec(cssText);
-        if (match === null) break;
-        else importsRegex.lastIndex = generalRuleRegex.lastIndex;
-      } else {
-        generalRuleRegex.lastIndex = importsRegex.lastIndex;
-      }
-      rules.push(match[0]);
-    }
-
-    return rules;
-  }
+  //   return styleElement.sheet?.cssRules;
+  // }
 
   private static filterFontSources(
     cssText: string,

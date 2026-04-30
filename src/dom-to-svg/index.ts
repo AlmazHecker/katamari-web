@@ -16,10 +16,15 @@ export async function convertElementToSvgDataUrl(
   const { width, height } = getElementDimensions(element);
 
   const t1 = isDev ? performance.now() : 0;
+
   const clonedElement = await elementCloner.clone(element, true);
   const t2 = isDev ? performance.now() : 0;
 
-  await cssProcessor.processStyles(clonedElement!);
+  try {
+    await cssProcessor.processStyles(clonedElement!);
+  } catch (err) {
+    console.log(err);
+  }
   const t3 = isDev ? performance.now() : 0;
 
   await svgGenerator.processElement(clonedElement!);
