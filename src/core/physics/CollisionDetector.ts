@@ -74,7 +74,8 @@ export class CollisionDetector {
 
     try {
       textureUrl = await this.convertElementToDataUrl(element);
-    } catch {
+    } catch (e) {
+      console.log(e);
       renderFailed = true;
     }
 

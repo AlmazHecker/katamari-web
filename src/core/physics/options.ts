@@ -5,5 +5,5 @@ export const OPTIONS: ConversionOptions = {
   backgroundColor: getComputedStyle(document.body).backgroundColor,
   // backgroundColor: "rgb(30,30,30)", // need to change this to use inverted color
 
-  includeStyles: true,
+  includeStyles: false,
 };

@@ -2,15 +2,10 @@ import { cssTextCache } from "../utils/cache";
 import { CssTextCacheItem } from "../types";
 import { fetchAndCacheResource } from "../utils/resource.ts";
 import { getMimeTypeFromUrl } from "../utils/MIME-type.ts";
-import { OPTIONS } from "@/core/physics/options.ts";
 
 export class CssProcessor {
   async processStyles(element: Element) {
-    let processedCss: string | null = null;
-
-    if (OPTIONS.includeStyles) {
-      processedCss = await this.getProcessedStyles(element);
-    }
+    const processedCss = await this.getProcessedStyles(element);
 
     if (processedCss) {
       const styleElement = document.createElement("style");
@@ -61,13 +56,13 @@ export class CssProcessor {
     const properties = [
       "backgroundImage",
       "background",
-      "src",
+      "src", // font-face causes massive lags
       "cursor",
       "listStyleImage",
     ];
 
     for (const prop of properties) {
-      const value = style.getPropertyValue(prop);
+      const value = style?.[prop as keyof CSSStyleDeclaration] as string;
       if (!value || !value.includes("url(")) continue;
 
       const urlMatch = value.match(/url\(['"]?([^'"]+?)['"]?\)/);
@@ -106,6 +101,7 @@ export class CssProcessor {
   private async processStyleSheet(sheet: CSSStyleSheet) {
     // In future we probably can use <template> with style to isolate it.
     let MOUNT_POINT: CSSStyleSheet = null!;
+
     for (let i = 0; i < document.styleSheets.length; i++) {
       MOUNT_POINT = document.styleSheets.item(i)!;
       if (MOUNT_POINT.href == null) break;

@@ -2,6 +2,7 @@ import { getElementDimensions } from "./utils/dom";
 import { ElementCloner } from "./services/element-cloner";
 import { CssProcessor } from "./services/css-processor";
 import { SvgGenerator } from "./services/svg-generator";
+import { OPTIONS } from "@/core/physics/options";
 
 const cssProcessor = new CssProcessor();
 const elementCloner = new ElementCloner();
@@ -20,7 +21,9 @@ export async function convertElementToSvgDataUrl(
   const clonedElement = await elementCloner.clone(element, true);
   const t2 = isDev ? performance.now() : 0;
 
-  await cssProcessor.processStyles(clonedElement!);
+  if (OPTIONS.includeStyles) {
+    await cssProcessor.processStyles(clonedElement!);
+  }
   const t3 = isDev ? performance.now() : 0;
 
   await svgGenerator.processElement(clonedElement!);
