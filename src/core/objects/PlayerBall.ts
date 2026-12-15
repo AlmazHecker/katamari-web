@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import * as CANNON from "cannon-es";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
-import { lerp } from "three/src/math/MathUtils";
+import { MathUtils } from "three";
+
+const { lerp } = MathUtils;
 import { KeyState } from "../../keyboard.ts";
 
 const gltfLoader = new GLTFLoader();

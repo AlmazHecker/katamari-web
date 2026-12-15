@@ -1,10 +1,9 @@
-import { ElementHandler, ConversionOptions } from "../../types";
+import { ElementHandler } from "../../types";
 import { ElementCloner } from "../../services/element-cloner";
 
 export class IframeHandler implements ElementHandler {
   async clone(
     element: HTMLIFrameElement,
-    _options: ConversionOptions,
   ): Promise<Element> {
     try {
       // Try to clone iframe content
@@ -28,7 +27,7 @@ export class IframeHandler implements ElementHandler {
       if (!body) return;
 
       const cloner = new ElementCloner();
-      return await cloner.clone(body, {}, true);
+      return await cloner.clone(body, true);
     } catch {
       return;
     }

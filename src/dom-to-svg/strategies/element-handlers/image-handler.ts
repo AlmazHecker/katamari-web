@@ -1,4 +1,4 @@
-import { ElementHandler, ConversionOptions } from "../../types";
+import { ElementHandler } from "../../types";
 import { fetchAndCacheResource } from "../../utils/resource";
 import { isDataUrl, isInstanceOf } from "../../utils/dom";
 import { getMimeTypeFromUrl } from "../../utils/MIME-type.ts";
@@ -6,7 +6,6 @@ import { getMimeTypeFromUrl } from "../../utils/MIME-type.ts";
 export class ImageHandler implements ElementHandler {
   async clone(
     element: HTMLImageElement | SVGImageElement,
-    options: ConversionOptions,
   ): Promise<Element> {
     try {
       const src = this.getImageSource(element);
@@ -15,7 +14,7 @@ export class ImageHandler implements ElementHandler {
       }
 
       const mimeType = getMimeTypeFromUrl(src);
-      const processedUrl = await fetchAndCacheResource(src, mimeType, options);
+      const processedUrl = await fetchAndCacheResource(src, mimeType);
 
       const clone = element.cloneNode(false) as
         | HTMLImageElement

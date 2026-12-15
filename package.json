@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "deploy": "npm run build && gh-pages -d dist"
+    "deploy": "npm run build && gh-pages -d dist",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -13,13 +16,14 @@
   "description": "",
   "dependencies": {
     "cannon-es": "^0.20.0",
-    "three": "^0.176.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "@types/node": "^22.15.19",
-    "@types/three": "^0.176.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
     "gh-pages": "^6.3.0",
-    "prettier": "^3.5.3",
-    "vite": "^6.3.5"
+    "oxfmt": "^0.83.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
   }
 }

@@ -1,4 +1,4 @@
-import { ElementHandler, ConversionOptions } from "../../types";
+import { ElementHandler } from "../../types";
 import { CanvasHandler } from "./canvas-handler";
 import { VideoHandler } from "./video-handler";
 import { IframeHandler } from "./iframe-handler";
@@ -17,10 +17,10 @@ export class BaseHandler implements ElementHandler {
     };
   }
 
-  async clone(element: Element, options: ConversionOptions): Promise<Element> {
+  async clone(element: Element): Promise<Element> {
     const handler = this.getHandlerForElement(element);
     return handler
-      ? handler.clone(element as any, options)
+      ? handler.clone(element)
       : (element.cloneNode(false) as Element);
   }
 
