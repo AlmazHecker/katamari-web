@@ -75,9 +75,7 @@ export class PlayerBall {
 
   private calculateImpulseStrength(a: THREE.Vector2, b: THREE.Vector2): number {
     return (
-      (Math.hypot(b.x - a.x, b.y - a.y) /
-        Math.hypot(window.innerWidth, window.innerHeight)) *
-      120
+      (Math.hypot(b.x - a.x, b.y - a.y) / Math.hypot(window.innerWidth, window.innerHeight)) * 120
     );
   }
   private applyScaledImpulse(strength: number, direction: CANNON.Vec3): void {
@@ -86,10 +84,7 @@ export class PlayerBall {
     this.body.applyImpulse(impulse);
   }
 
-  private calculateDirectionVector(
-    start: THREE.Vector2,
-    end: THREE.Vector2,
-  ): CANNON.Vec3 {
+  private calculateDirectionVector(start: THREE.Vector2, end: THREE.Vector2): CANNON.Vec3 {
     let direction = new CANNON.Vec3(end.x, 0, end.y);
     direction = direction.vsub(new CANNON.Vec3(start.x, 0, start.y));
     return direction.unit();
@@ -115,10 +110,7 @@ export class PlayerBall {
         this.screenPosition,
         this.touchEndPosition,
       );
-      const direction = this.calculateDirectionVector(
-        this.screenPosition,
-        this.touchEndPosition,
-      );
+      const direction = this.calculateDirectionVector(this.screenPosition, this.touchEndPosition);
       this.applyScaledImpulse(impulseStrength, direction);
 
       this.touchStartPosition = null;
@@ -184,79 +176,92 @@ export class PlayerBall {
   }
 
   public handleTouchMove = (event: TouchEvent | MouseEvent): void => {
-    const clientX =
-      "touches" in event ? event.touches[0].clientX : event.clientX;
-    const clientY =
-      "touches" in event ? event.touches[0].clientY : event.clientY;
+    const clientX = "touches" in event ? event.touches[0].clientX : event.clientX;
+    const clientY = "touches" in event ? event.touches[0].clientY : event.clientY;
     this.touchEndPosition = new THREE.Vector2(clientX, clientY);
   };
 
-  private targetScrollX: number = 0;
-  private targetScrollY: number = 0;
-  private currentScrollX: number = 0;
-  private currentScrollY: number = 0;
-  private scrollLerpFactor: number = 0.1; // Adjust for smoother/faster response
-
   private handleViewportScroll(screenPos: THREE.Vector2): void {
-    const buffer = 500;
-    const maxScrollStep = 10;
-
     const viewW = window.innerWidth;
     const viewH = window.innerHeight;
-    const docW = document.documentElement.scrollWidth;
-    const docH = document.documentElement.scrollHeight;
-
-    const x = screenPos.x;
-    const y = screenPos.y;
-
-    // 1. Determine target scroll position
-    this.targetScrollX = window.scrollX;
-    this.targetScrollY = window.scrollY;
-
-    if (x > viewW - buffer && this.targetScrollX + viewW < docW) {
-      this.targetScrollX += maxScrollStep;
-    } else if (x < buffer && this.targetScrollX > 0) {
-      this.targetScrollX -= maxScrollStep;
-    }
-
-    if (y > viewH - buffer && this.targetScrollY + viewH < docH) {
-      this.targetScrollY += maxScrollStep;
-    } else if (y < buffer && this.targetScrollY > 0) {
-      this.targetScrollY -= maxScrollStep;
-    }
-
-    // 2. Smoothly interpolate to target scroll position
-    this.currentScrollX = THREE.MathUtils.lerp(
-      this.currentScrollX,
-      this.targetScrollX,
-      this.scrollLerpFactor,
-    );
-    this.currentScrollY = THREE.MathUtils.lerp(
-      this.currentScrollY,
-      this.targetScrollY,
-      this.scrollLerpFactor,
+    const root = document.scrollingElement;
+    const hit = document.elementFromPoint(
+      Math.max(0, Math.min(viewW - 1, screenPos.x)),
+      Math.max(0, Math.min(viewH - 1, screenPos.y)),
     );
 
-    // 3. Calculate smooth scroll delta
-    const scrollDeltaX = this.currentScrollX - window.scrollX;
-    const scrollDeltaY = this.currentScrollY - window.scrollY;
-
-    // 4. Apply smooth scroll if needed
-    if (Math.abs(scrollDeltaX) > 0.1 || Math.abs(scrollDeltaY) > 0.1) {
-      window.scrollTo({
-        left: this.currentScrollX,
-        top: this.currentScrollY,
-        behavior: "auto", // 'smooth' can cause issues with precise tracking
-      });
-
-      // 5. Compensate ball position in world space
-      const worldDeltaX =
-        (scrollDeltaX / viewW) * (this.camera.right - this.camera.left);
-      const worldDeltaZ =
-        (scrollDeltaY / viewH) * (this.camera.top - this.camera.bottom);
-
-      const pos = this.body.position;
-      this.body.position.set(pos.x - worldDeltaX, pos.y, pos.z - worldDeltaZ);
+    // Prefer the innermost scrollable container under the ball for each axis.
+    const containers: Element[] = [];
+    for (let element = hit; element && element !== root; element = element.parentElement) {
+      containers.push(element);
     }
+    if (root) containers.push(root);
+
+    const scrollAxis = (axis: "x" | "y"): number => {
+      for (const element of containers) {
+        const isRoot = element === root;
+        const style = getComputedStyle(element);
+        const overflow = axis === "x" ? style.overflowX : style.overflowY;
+        if (!isRoot && !/^(auto|scroll|overlay)$/.test(overflow)) continue;
+
+        const rect = element.getBoundingClientRect();
+        const start = isRoot ? 0 : Math.max(0, axis === "x" ? rect.left : rect.top);
+        const end = isRoot
+          ? axis === "x"
+            ? viewW
+            : viewH
+          : Math.min(axis === "x" ? viewW : viewH, axis === "x" ? rect.right : rect.bottom);
+        const point = axis === "x" ? screenPos.x : screenPos.y;
+        if (end <= start || point < start || point > end) continue;
+
+        const buffer = Math.min(500, (end - start) / 4);
+        const direction = point < start + buffer ? -1 : point > end - buffer ? 1 : 0;
+        if (!direction) continue;
+
+        const before = isRoot
+          ? axis === "x"
+            ? window.scrollX
+            : window.scrollY
+          : axis === "x"
+            ? element.scrollLeft
+            : element.scrollTop;
+        const max =
+          axis === "x"
+            ? element.scrollWidth - element.clientWidth
+            : element.scrollHeight - element.clientHeight;
+        if ((direction < 0 && before <= 0) || (direction > 0 && before >= max)) continue;
+
+        const delta = direction * 1;
+        if (isRoot) {
+          window.scrollBy({
+            left: axis === "x" ? delta : 0,
+            top: axis === "y" ? delta : 0,
+            behavior: "instant",
+          });
+        } else {
+          element.scrollBy({
+            left: axis === "x" ? delta : 0,
+            top: axis === "y" ? delta : 0,
+            behavior: "instant",
+          });
+        }
+        const after = isRoot
+          ? axis === "x"
+            ? window.scrollX
+            : window.scrollY
+          : axis === "x"
+            ? element.scrollLeft
+            : element.scrollTop;
+        if (after !== before) return after - before;
+      }
+      return 0;
+    };
+
+    const deltaX = scrollAxis("x");
+    const deltaY = scrollAxis("y");
+    const worldDeltaX = (deltaX / viewW) * (this.camera.right - this.camera.left);
+    const worldDeltaZ = (deltaY / viewH) * (this.camera.top - this.camera.bottom);
+    const pos = this.body.position;
+    this.body.position.set(pos.x - worldDeltaX, pos.y, pos.z - worldDeltaZ);
   }
 }
