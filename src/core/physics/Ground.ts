@@ -30,10 +30,7 @@ export class Ground {
       shape: groundShape,
     });
 
-    this.body.quaternion.setFromAxisAngle(
-      new CANNON.Vec3(1, 0, 0),
-      -Math.PI / 2,
-    );
+    this.body.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
     this.body.id = GROUND_BODY_ID;
   }
 }

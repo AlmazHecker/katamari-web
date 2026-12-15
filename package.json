@@ -1,6 +1,10 @@
 {
   "name": "katamari",
   "version": "1.0.0",
+  "description": "",
+  "keywords": [],
+  "license": "ISC",
+  "author": "",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
@@ -10,10 +14,6 @@
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "dependencies": {
     "cannon-es": "^0.20.0",
     "three": "^0.187.0"

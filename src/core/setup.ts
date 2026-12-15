@@ -25,14 +25,7 @@ export const setup = () => {
   const width = window.innerWidth;
   const height = window.innerHeight;
 
-  const camera = new THREE.OrthographicCamera(
-    (-h * w) / 2,
-    (h * w) / 2,
-    w / 2,
-    -w / 2,
-    -100,
-    1e3
-  );
+  const camera = new THREE.OrthographicCamera((-h * w) / 2, (h * w) / 2, w / 2, -w / 2, -100, 1e3);
   camera.position.set(0, 10, 0);
   camera.lookAt(0, 0, 0);
 

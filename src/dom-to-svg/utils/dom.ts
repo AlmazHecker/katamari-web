@@ -20,9 +20,7 @@ export function getElementDimensions(element: HTMLElement) {
 
 export function getStylePixelValue(element: HTMLElement, property: string) {
   // iframe & top level window handling
-  const style = (element.ownerDocument.defaultView || window).getComputedStyle(
-    element,
-  );
+  const style = (element.ownerDocument.defaultView || window).getComputedStyle(element);
   const value = style.getPropertyValue(property);
   return value ? parseFloat(value.replace("px", "")) : 0;
 }

@@ -7,9 +7,7 @@ import { OPTIONS } from "@/core/physics/options";
 const cssProcessor = new CssProcessor();
 const elementCloner = new ElementCloner();
 const svgGenerator = new SvgGenerator();
-export async function convertElementToSvgDataUrl(
-  element: HTMLElement,
-): Promise<string> {
+export async function convertElementToSvgDataUrl(element: HTMLElement): Promise<string> {
   const isDev = import.meta.env.DEV;
 
   const start = isDev ? performance.now() : 0;

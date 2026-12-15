@@ -4,9 +4,7 @@ import { isDataUrl, isInstanceOf } from "../../utils/dom";
 import { getMimeTypeFromUrl } from "../../utils/MIME-type.ts";
 
 export class ImageHandler implements ElementHandler {
-  async clone(
-    element: HTMLImageElement | SVGImageElement,
-  ): Promise<Element> {
+  async clone(element: HTMLImageElement | SVGImageElement): Promise<Element> {
     try {
       const src = this.getImageSource(element);
       if (!src || isDataUrl(src)) {
@@ -16,9 +14,7 @@ export class ImageHandler implements ElementHandler {
       const mimeType = getMimeTypeFromUrl(src);
       const processedUrl = await fetchAndCacheResource(src, mimeType);
 
-      const clone = element.cloneNode(false) as
-        | HTMLImageElement
-        | SVGImageElement;
+      const clone = element.cloneNode(false) as HTMLImageElement | SVGImageElement;
       await this.setProcessedSource(clone, processedUrl);
 
       return clone;
@@ -46,8 +42,7 @@ export class ImageHandler implements ElementHandler {
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       element.onload = () => resolve();
-      element.onerror = () =>
-        reject(new Error("Failed to load processed image"));
+      element.onerror = () => reject(new Error("Failed to load processed image"));
 
       if (isInstanceOf(element, HTMLImageElement)) {
         element.srcset = "";

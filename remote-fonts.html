@@ -62,14 +62,7 @@
     <div id="canvas-container"></div>
 
     <script>
-      const fonts = [
-        "serif",
-        "sans-serif",
-        "monospace",
-        "cursive",
-        "fantasy",
-        "system-ui",
-      ];
+      const fonts = ["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui"];
       const weights = ["400", "700", "900"];
 
       function randomizeElements() {
@@ -78,8 +71,7 @@
         elements.forEach((el) => {
           const randomFontSize = Math.floor(Math.random() * 40) + 16 + "px";
           const randomFont = fonts[Math.floor(Math.random() * fonts.length)];
-          const randomWeight =
-            weights[Math.floor(Math.random() * weights.length)];
+          const randomWeight = weights[Math.floor(Math.random() * weights.length)];
 
           el.style.fontSize = randomFontSize;
           el.style.fontFamily = randomFont;

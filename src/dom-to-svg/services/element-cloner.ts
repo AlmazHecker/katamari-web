@@ -24,10 +24,7 @@ export class ElementCloner {
     if (!(deep || !OPTIONS.filter || OPTIONS.filter(element))) return undefined;
 
     const clonedElement = await this.createElementClone(element);
-    const processedClone = await this.processCloneChildren(
-      element,
-      clonedElement,
-    );
+    const processedClone = await this.processCloneChildren(element, clonedElement);
 
     if (isInstanceOf(processedClone, HTMLElement)) {
       this.applyComputedStyles(element, processedClone);
@@ -56,16 +53,10 @@ export class ElementCloner {
     return handler.clone(element);
   }
 
-  private async processCloneChildren(
-    original: Element,
-    clone: Element,
-  ): Promise<Element> {
+  private async processCloneChildren(original: Element, clone: Element): Promise<Element> {
     let children: Element[] = [];
 
-    if (
-      original.tagName?.toUpperCase?.() === "SLOT" &&
-      "assignedNodes" in original
-    ) {
+    if (original.tagName?.toUpperCase?.() === "SLOT" && "assignedNodes" in original) {
       children = arraify((original as HTMLSlotElement).assignedNodes());
     } else if (isInstanceOf(original, HTMLIFrameElement)) {
       const doc = original.contentDocument;
@@ -113,20 +104,12 @@ export class ElementCloner {
         if (property === "d" && clone.getAttribute("d")) {
           value = `path(${clone.getAttribute("d")})`;
         }
-        cloneStyle.setProperty(
-          property,
-          value,
-          originalStyles.getPropertyPriority(property),
-        );
+        cloneStyle.setProperty(property, value, originalStyles.getPropertyPriority(property));
       });
     }
   }
 
-  clonePseudoElementStyle(
-    element: Element,
-    clone: HTMLElement,
-    pseudoSelector: string,
-  ) {
+  clonePseudoElementStyle(element: Element, clone: HTMLElement, pseudoSelector: string) {
     const computedStyle = window.getComputedStyle(element, pseudoSelector);
     const content = computedStyle.getPropertyValue("content");
     if (content !== "" && content !== "none") {
@@ -172,9 +155,7 @@ export class ElementCloner {
   }
 
   async processSvgUseElements(element: Element) {
-    const uses = element.querySelectorAll
-      ? element.querySelectorAll("use")
-      : [];
+    const uses = element.querySelectorAll ? element.querySelectorAll("use") : [];
     if (uses.length === 0) return element as HTMLElement;
 
     const defsCache: Record<string, Element> = {};
@@ -196,8 +177,6 @@ const generateUniqueClassName = (() => {
   let counter = 0;
   return () => {
     counter += 1;
-    return `u${`0000${((Math.random() * 36 ** 4) << 0).toString(36)}`.slice(
-      -4,
-    )}${counter}`;
+    return `u${`0000${((Math.random() * 36 ** 4) << 0).toString(36)}`.slice(-4)}${counter}`;
   };
 })();

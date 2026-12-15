@@ -19,9 +19,7 @@ export class BaseHandler implements ElementHandler {
 
   async clone(element: Element): Promise<Element> {
     const handler = this.getHandlerForElement(element);
-    return handler
-      ? handler.clone(element)
-      : (element.cloneNode(false) as Element);
+    return handler ? handler.clone(element) : (element.cloneNode(false) as Element);
   }
 
   getHandlers(): Record<string, ElementHandler> {

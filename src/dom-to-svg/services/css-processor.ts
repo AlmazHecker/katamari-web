@@ -20,9 +20,7 @@ export class CssProcessor {
     const cssRules = await this.collectCSSRules(element);
 
     const styles = await Promise.all(
-      cssRules.map((rule) =>
-        CssProcessor.processUrlsInCss(rule as CSSStyleRule),
-      ),
+      cssRules.map((rule) => CssProcessor.processUrlsInCss(rule as CSSStyleRule)),
     );
 
     return styles.join("\n");
@@ -42,9 +40,7 @@ export class CssProcessor {
     return cssRules;
   }
 
-  private static async processUrlsInCss(
-    cssRule: CSSStyleRule,
-  ): Promise<string> {
+  private static async processUrlsInCss(cssRule: CSSStyleRule): Promise<string> {
     if (cssRule instanceof CSSImportRule) return "";
 
     const baseUrl = cssRule.parentStyleSheet?.href || null;
@@ -69,18 +65,13 @@ export class CssProcessor {
       if (!urlMatch) continue;
 
       const originalUrl = urlMatch[1];
-      const absoluteUrl = baseUrl
-        ? new URL(originalUrl, baseUrl).href
-        : originalUrl;
+      const absoluteUrl = baseUrl ? new URL(originalUrl, baseUrl).href : originalUrl;
 
       tasks.push(
         (async () => {
           try {
             const mimeType = getMimeTypeFromUrl(absoluteUrl);
-            const processedUrl = await fetchAndCacheResource(
-              absoluteUrl,
-              mimeType,
-            );
+            const processedUrl = await fetchAndCacheResource(absoluteUrl, mimeType);
             return { original: originalUrl, replacement: processedUrl };
           } catch (e) {
             return { original: originalUrl, replacement: originalUrl };
@@ -138,10 +129,7 @@ export class CssProcessor {
     }
   }
 
-  private async initializeCSSStyleSheet(
-    mountPoint: CSSStyleSheet,
-    newStyleSheetHref: string,
-  ) {
+  private async initializeCSSStyleSheet(mountPoint: CSSStyleSheet, newStyleSheetHref: string) {
     const newStyleSheet = await this.getStyleSheetFromUrl(newStyleSheetHref);
     if (!newStyleSheet) return null;
     for (let i = 0; i < newStyleSheet.cssRules.length; i++) {
@@ -188,11 +176,7 @@ export class CssProcessor {
     const value = element.style?.getPropertyValue(property);
     if (!value) return false;
 
-    element.style.setProperty(
-      property,
-      value,
-      element.style.getPropertyPriority(property),
-    );
+    element.style.setProperty(property, value, element.style.getPropertyPriority(property));
     return true;
   }
 }

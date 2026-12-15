@@ -2,10 +2,7 @@ import { PlayerBall } from "../objects/PlayerBall.ts";
 import * as THREE from "three";
 
 import { convertElementToSvgDataUrl } from "../../dom-to-svg";
-import {
-  getElementDimensions,
-  isInstanceOf,
-} from "../../dom-to-svg/utils/dom.ts";
+import { getElementDimensions, isInstanceOf } from "../../dom-to-svg/utils/dom.ts";
 import { createImageFromDataUrl } from "../../dom-to-svg/utils/resource.ts";
 import { OPTIONS } from "./options.ts";
 
@@ -37,8 +34,7 @@ export class CollisionDetector {
       if (
         isInstanceOf(element, HTMLElement) &&
         element.dataset.sticky &&
-        (element.style.visibility !== "hidden" ||
-          element.style.visibility === null) &&
+        (element.style.visibility !== "hidden" || element.style.visibility === null) &&
         this.playerBall.model.position.y <= 1
         // || isInstanceOf(element, SVGSVGElement)
       ) {
@@ -58,14 +54,12 @@ export class CollisionDetector {
       element.style.borderRadius = "4px";
       element.style.background = bgColor || "transparent";
     } else if (element.parentElement) {
-      Array.from(element.parentElement.getElementsByTagName("img")).forEach(
-        (img) => {
-          if (img.style.background === "") {
-            img.setAttribute("data-temp-bg", "true");
-            img.style.background = "red";
-          }
-        },
-      );
+      Array.from(element.parentElement.getElementsByTagName("img")).forEach((img) => {
+        if (img.style.background === "") {
+          img.setAttribute("data-temp-bg", "true");
+          img.style.background = "red";
+        }
+      });
     }
     const textureLoader = new THREE.TextureLoader();
 
@@ -80,22 +74,19 @@ export class CollisionDetector {
     }
 
     if (element.parentElement) {
-      Array.from(element.parentElement.getElementsByTagName("img")).forEach(
-        (img) => {
-          if (img.dataset.tempBg) {
-            delete img.dataset.tempBg;
-            img.style.background = "";
-          }
-        },
-      );
+      Array.from(element.parentElement.getElementsByTagName("img")).forEach((img) => {
+        if (img.dataset.tempBg) {
+          delete img.dataset.tempBg;
+          img.style.background = "";
+        }
+      });
     }
 
     this.isLocked = false;
     // removedLinkElements.forEach((link) => document.head.appendChild(link));
 
     if (renderFailed || !textureUrl) {
-      textureUrl =
-        fallbackTextures[Math.floor(Math.random() * fallbackTextures.length)];
+      textureUrl = fallbackTextures[Math.floor(Math.random() * fallbackTextures.length)];
     }
 
     const texture = textureLoader.load(textureUrl);
@@ -112,10 +103,7 @@ export class CollisionDetector {
       roughness: 1,
     });
 
-    const geometry = new THREE.PlaneGeometry(
-      element.clientWidth / 64,
-      element.clientHeight / 64,
-    );
+    const geometry = new THREE.PlaneGeometry(element.clientWidth / 64, element.clientHeight / 64);
 
     const mesh = new THREE.Mesh(geometry, material);
     const rect = element.getBoundingClientRect();
@@ -136,9 +124,7 @@ export class CollisionDetector {
     element.style.visibility = "hidden";
   }
 
-  private async renderElementToCanvas(
-    element: HTMLElement,
-  ): Promise<HTMLCanvasElement> {
+  private async renderElementToCanvas(element: HTMLElement): Promise<HTMLCanvasElement> {
     const { width, height } = getElementDimensions(element);
     const dataUrl = await convertElementToSvgDataUrl(element);
     const image = await createImageFromDataUrl(dataUrl);
@@ -192,10 +178,7 @@ export class CollisionDetector {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(ndc, this.camera);
     const groundIntersection = new THREE.Vector3();
-    raycaster.ray.intersectPlane(
-      new THREE.Plane(new THREE.Vector3(0, 1, 0)),
-      groundIntersection,
-    );
+    raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0)), groundIntersection);
     return groundIntersection;
   }
 }

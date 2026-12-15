@@ -14,7 +14,5 @@ export const fileExtensionToMimeType: Record<string, string> = {
 
 export const getMimeTypeFromUrl = (url: string) => {
   const extension = /\.([^./]*?)$/g.exec(url);
-  return (
-    fileExtensionToMimeType[(extension ? extension[1] : "").toLowerCase()] || ""
-  );
+  return fileExtensionToMimeType[(extension ? extension[1] : "").toLowerCase()] || "";
 };

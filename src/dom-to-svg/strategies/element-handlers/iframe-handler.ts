@@ -2,9 +2,7 @@ import { ElementHandler } from "../../types";
 import { ElementCloner } from "../../services/element-cloner";
 
 export class IframeHandler implements ElementHandler {
-  async clone(
-    element: HTMLIFrameElement,
-  ): Promise<Element> {
+  async clone(element: HTMLIFrameElement): Promise<Element> {
     try {
       // Try to clone iframe content
       const contentClone = await this.cloneIframeContent(element);
@@ -19,9 +17,7 @@ export class IframeHandler implements ElementHandler {
     }
   }
 
-  private async cloneIframeContent(
-    iframe: HTMLIFrameElement,
-  ): Promise<Element | undefined> {
+  private async cloneIframeContent(iframe: HTMLIFrameElement): Promise<Element | undefined> {
     try {
       const body = iframe.contentDocument?.body;
       if (!body) return;

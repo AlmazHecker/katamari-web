@@ -19,12 +19,7 @@ function main() {
     const ground = new Ground(scene);
     world.addBody(ground.body);
 
-    const collisionDetector = new CollisionDetector(
-      renderer,
-      camera,
-      scene,
-      playerBall,
-    );
+    const collisionDetector = new CollisionDetector(renderer, camera, scene, playerBall);
     const keys = setupKeyboardListener(playerBall);
 
     const animate = () => {

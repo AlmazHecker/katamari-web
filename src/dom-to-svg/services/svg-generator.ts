@@ -23,15 +23,9 @@ export class SvgGenerator {
   async processElementReferences(element: Element) {
     const isImg = isInstanceOf(element, HTMLImageElement);
     const isSvgImg = isInstanceOf(element, SVGImageElement);
-    if (
-      (isImg && !isDataUrl(element.src)) ||
-      (isSvgImg && !isDataUrl(element.href.baseVal))
-    ) {
+    if ((isImg && !isDataUrl(element.src)) || (isSvgImg && !isDataUrl(element.href.baseVal))) {
       const src = isImg ? element.src : element.href.baseVal;
-      const processedUrl = await fetchAndCacheResource(
-        src,
-        getMimeTypeFromUrl(src),
-      );
+      const processedUrl = await fetchAndCacheResource(src, getMimeTypeFromUrl(src));
 
       await new Promise((resolve, reject) => {
         element.onload = resolve;
@@ -78,16 +72,9 @@ export class SvgGenerator {
       });
   }
 
-  async createSvgWithForeignObject(
-    element: HTMLElement,
-    width: number,
-    height: number,
-  ) {
+  async createSvgWithForeignObject(element: HTMLElement, width: number, height: number) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const foreignObject = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "foreignObject",
-    );
+    const foreignObject = document.createElementNS("http://www.w3.org/2000/svg", "foreignObject");
     svg.setAttribute("width", `${width}`);
     svg.setAttribute("height", `${height}`);
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);

@@ -10,8 +10,7 @@ export class VideoHandler implements ElementHandler {
       const context = canvas.getContext("2d");
       canvas.width = element.clientWidth;
       canvas.height = element.clientHeight;
-      if (context)
-        context.drawImage(element, 0, 0, canvas.width, canvas.height);
+      if (context) context.drawImage(element, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL();
       return createImageFromDataUrl(dataUrl);
     }

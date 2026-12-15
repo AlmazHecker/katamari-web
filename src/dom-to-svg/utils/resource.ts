@@ -2,10 +2,7 @@ import { OPTIONS } from "@/core/physics/options.ts";
 
 const resourcePromiseCache = new Map<string, Promise<string>>();
 
-export const fetchAndCacheResource = async (
-  url: string,
-  mimeType: string,
-): Promise<string> => {
+export const fetchAndCacheResource = async (url: string, mimeType: string): Promise<string> => {
   const cacheKey = getResourceCacheKey(url, mimeType, OPTIONS.cacheBustingKey);
 
   const existing = resourcePromiseCache.get(cacheKey);
@@ -40,20 +37,14 @@ export const fetchAndCacheResource = async (
   return fetchPromise;
 };
 
-const getResourceCacheKey = (
-  url: string,
-  mimeType: string,
-  cacheKeyPrefix: string,
-) => {
+const getResourceCacheKey = (url: string, mimeType: string, cacheKeyPrefix: string) => {
   let key = url.replace(/\?.*/, "");
   cacheKeyPrefix && (key = url);
   /ttf|otf|eot|woff2?/i.test(key) && (key = key.replace(/.*\//, ""));
   return mimeType ? `[${mimeType}]${key}` : key;
 };
 
-export const createImageFromDataUrl = (
-  dataUrl: string,
-): Promise<HTMLImageElement> => {
+export const createImageFromDataUrl = (dataUrl: string): Promise<HTMLImageElement> => {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.decode = async () => resolve(image);

@@ -29,12 +29,7 @@ export function markCollidable(): void {
   };
 
   const buildTextEls = (el: Node, shouldAdd: boolean) => {
-    if (
-      (shouldAdd &&
-        el.nodeType === Node.TEXT_NODE &&
-        el.nodeValue?.trim().length) ??
-      0 > 0
-    ) {
+    if ((shouldAdd && el.nodeType === Node.TEXT_NODE && el.nodeValue?.trim().length) ?? 0 > 0) {
       textEls.push(el);
       return;
     }
